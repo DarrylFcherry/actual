@@ -90,6 +90,7 @@ export type BudgetHandlers = {
   'budget/copy-single-month': typeof actions.copySinglePreviousMonth;
   'budget/copy-group-previous-month': typeof actions.copyGroupPreviousMonth;
   'budget/set-zero': typeof actions.setZero;
+  'budget/fund-underfunded': typeof actions.fundUnderfunded;
   'budget/set-3month-avg': typeof actions.set3MonthAvg;
   'budget/set-6month-avg': typeof actions.set6MonthAvg;
   'budget/set-12month-avg': typeof actions.set12MonthAvg;
@@ -153,6 +154,10 @@ app.method(
   mutator(undoable(actions.copyGroupPreviousMonth)),
 );
 app.method('budget/set-zero', mutator(undoable(actions.setZero)));
+app.method(
+  'budget/fund-underfunded',
+  mutator(undoable(actions.fundUnderfunded)),
+);
 app.method('budget/set-3month-avg', mutator(undoable(actions.set3MonthAvg)));
 app.method('budget/set-6month-avg', mutator(undoable(actions.set6MonthAvg)));
 app.method('budget/set-12month-avg', mutator(undoable(actions.set12MonthAvg)));

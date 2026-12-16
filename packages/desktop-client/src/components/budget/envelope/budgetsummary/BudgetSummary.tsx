@@ -15,10 +15,12 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import { css } from '@emotion/css';
 
 import { useEnvelopeBudget } from '#components/budget/envelope/EnvelopeBudgetContext';
+import { UnderfundedTotal } from '#components/budget/UnderfundedTotal';
 import { NotesButton } from '#components/NotesButton';
 import { useLocale } from '#hooks/useLocale';
 import { SheetNameProvider } from '#hooks/useSheetName';
 import { useUndo } from '#hooks/useUndo';
+import { envelopeBudget } from '#spreadsheet/bindings';
 
 import { BudgetMonthMenu } from './BudgetMonthMenu';
 import { ToBudget } from './ToBudget';
@@ -283,6 +285,12 @@ export const BudgetSummary = memo(({ month }: BudgetSummaryProps) => {
                 prevMonthName={prevMonthName}
                 month={month}
                 onBudgetAction={onBudgetAction}
+              />
+              <UnderfundedTotal
+                binding={envelopeBudget.totalUnderfunded}
+                month={month}
+                onBudgetAction={onBudgetAction}
+                style={{ marginTop: 8 }}
               />
             </View>
           </>

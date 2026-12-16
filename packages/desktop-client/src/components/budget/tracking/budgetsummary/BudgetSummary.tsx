@@ -17,10 +17,12 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import { css } from '@emotion/css';
 
 import { useTrackingBudget } from '#components/budget/tracking/TrackingBudgetContext';
+import { UnderfundedTotal } from '#components/budget/UnderfundedTotal';
 import { NotesButton } from '#components/NotesButton';
 import { useLocale } from '#hooks/useLocale';
 import { SheetNameProvider } from '#hooks/useSheetName';
 import { useUndo } from '#hooks/useUndo';
+import { trackingBudget } from '#spreadsheet/bindings';
 
 import { BudgetMonthMenu } from './BudgetMonthMenu';
 import { ExpenseTotal } from './ExpenseTotal';
@@ -263,10 +265,19 @@ export function BudgetSummary({ month }: BudgetSummaryProps) {
             <Saved projected={month >= currentMonth} />
           </View>
         ) : (
-          <Saved
-            projected={month >= currentMonth}
-            style={{ marginTop: 13, marginBottom: 20 }}
-          />
+          <>
+            <Saved
+              projected={month >= currentMonth}
+              style={{ marginTop: 13 }}
+            />
+            <UnderfundedTotal
+              binding={trackingBudget.totalUnderfunded}
+              month={month}
+              onBudgetAction={onBudgetAction}
+              style={{ marginTop: 8 }}
+            />
+            <View style={{ height: 20 }} />
+          </>
         )}
       </SheetNameProvider>
     </View>

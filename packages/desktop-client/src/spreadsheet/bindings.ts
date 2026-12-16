@@ -191,6 +191,7 @@ export const envelopeBudget = {
   totalIncome: 'total-income',
   totalSpent: 'total-spent',
   totalBalance: 'total-leftover',
+  totalUnderfunded: 'total-underfunded',
 
   groupSumAmount: envelopeParametrizedField('group-sum-amount'),
   groupIncomeReceived: 'total-income',
@@ -216,6 +217,7 @@ export const trackingBudget = {
   totalSaved: 'real-saved',
 
   totalLeftover: 'total-leftover',
+  totalUnderfunded: 'total-underfunded',
   groupSumAmount: trackingParametrizedField('group-sum-amount'),
   groupIncomeReceived: 'total-income',
 

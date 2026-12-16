@@ -92,6 +92,15 @@ export function createCategoryGroup(group, sheetName) {
       dependencies: group.categories.map(cat => `leftover-${cat.id}`),
       run: sumAmounts,
     });
+
+    // Templates skip hidden categories, so they don't count as underfunded
+    sheet.get().createDynamic(sheetName, 'group-underfunded-' + group.id, {
+      initialValue: 0,
+      dependencies: group.categories
+        .filter(cat => !cat.hidden)
+        .map(cat => `underfunded-${cat.id}`),
+      run: sumAmounts,
+    });
   }
 }
 
@@ -223,6 +232,14 @@ export function createSummary(groups, categories, prevSheetName, sheetName) {
       .map(group => `group-leftover-${group.id}`),
     run: sumAmounts,
   });
+
+  sheet.get().createDynamic(sheetName, 'total-underfunded', {
+    initialValue: 0,
+    dependencies: groups
+      .filter(group => !group.is_income && !group.hidden)
+      .map(group => `group-underfunded-${group.id}`),
+    run: sumAmounts,
+  });
 }
 
 export function createBudget(meta, categories, months) {
@@ -267,12 +284,29 @@ export function handleCategoryChange(months, oldValue, newValue) {
     return deps;
   }
 
+  // Templates skip hidden categories, so only the underfunded total leaves
+  // them out. Removing a dependency that isn't there does nothing, so it is
+  // always removed and only added for a visible category.
+  function setUnderfundedDep(sheetName, groupId, cat, included) {
+    if (cat.is_income) {
+      return;
+    }
+    const cellName = `group-underfunded-${groupId}`;
+    const deps = [`underfunded-${cat.id}`];
+    if (included) {
+      sheet.get().addDependencies(sheetName, cellName, deps);
+    } else {
+      sheet.get().removeDependencies(sheetName, cellName, deps);
+    }
+  }
+
   function addDeps(sheetName, prevSheetName, groupId, cat) {
     getDeps(sheetName, prevSheetName, groupId, cat).forEach(
       ([cellName, deps]) => {
         sheet.get().addDependencies(sheetName, cellName, deps);
       },
     );
+    setUnderfundedDep(sheetName, groupId, cat, !cat.hidden);
   }
 
   function removeDeps(sheetName, prevSheetName, groupId, cat) {
@@ -281,6 +315,7 @@ export function handleCategoryChange(months, oldValue, newValue) {
         sheet.get().removeDependencies(sheetName, cellName, deps);
       },
     );
+    setUnderfundedDep(sheetName, groupId, cat, false);
   }
 
   if (oldValue && oldValue.tombstone === 0 && newValue.tombstone === 1) {
@@ -319,6 +354,19 @@ export function handleCategoryChange(months, oldValue, newValue) {
       removeDeps(sheetName, prevSheetName, oldValue.cat_group, newValue);
       addDeps(sheetName, prevSheetName, newValue.cat_group, newValue);
     });
+  } else if (
+    oldValue &&
+    Boolean(oldValue.hidden) !== Boolean(newValue.hidden)
+  ) {
+    months.forEach(month => {
+      const sheetName = monthUtils.sheetForMonth(month);
+      setUnderfundedDep(
+        sheetName,
+        newValue.cat_group,
+        newValue,
+        !newValue.hidden,
+      );
+    });
   }
 }
 
@@ -339,6 +387,15 @@ export function handleCategoryGroupChange(months, oldValue, newValue) {
       .addDependencies(sheetName, 'total-leftover', [
         `group-leftover-${groupId}`,
       ]);
+  }
+
+  function setUnderfundedDep(sheetName, groupId, included) {
+    const deps = [`group-underfunded-${groupId}`];
+    if (included) {
+      sheet.get().addDependencies(sheetName, 'total-underfunded', deps);
+    } else {
+      sheet.get().removeDependencies(sheetName, 'total-underfunded', deps);
+    }
   }
 
   function removeDeps(sheetName, groupId) {
@@ -364,6 +421,7 @@ export function handleCategoryGroupChange(months, oldValue, newValue) {
     months.forEach(month => {
       const sheetName = monthUtils.sheetForMonth(month);
       removeDeps(sheetName, id);
+      setUnderfundedDep(sheetName, id, false);
     });
   } else if (
     newValue.tombstone === 0 &&
@@ -387,7 +445,18 @@ export function handleCategoryGroupChange(months, oldValue, newValue) {
         createCategoryGroup({ ...group, categories }, sheetName);
 
         addDeps(sheetName, group.id);
+        setUnderfundedDep(sheetName, group.id, !group.hidden);
       });
     }
+  } else if (
+    oldValue &&
+    !newValue.is_income &&
+    Boolean(oldValue.hidden) !== Boolean(newValue.hidden)
+  ) {
+    // Only the underfunded total leaves out hidden groups
+    months.forEach(month => {
+      const sheetName = monthUtils.sheetForMonth(month);
+      setUnderfundedDep(sheetName, newValue.id, !newValue.hidden);
+    });
   }
 }

@@ -629,6 +629,11 @@ type ApplyBudgetActionPayload =
       args?: never;
     }
   | {
+      type: 'fund-underfunded';
+      month: string;
+      args?: never;
+    }
+  | {
       type: 'set-3-avg';
       month: string;
       args?: never;
@@ -834,6 +839,9 @@ export function useBudgetActions() {
           return null;
         case 'set-zero':
           await send('budget/set-zero', { month });
+          return null;
+        case 'fund-underfunded':
+          await send('budget/fund-underfunded', { month });
           return null;
         case 'set-3-avg':
           await send('budget/set-3month-avg', { month });

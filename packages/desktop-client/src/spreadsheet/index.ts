@@ -45,6 +45,7 @@ export type Spreadsheets = {
     'total-income': number;
     'total-spent': number;
     'total-leftover': number;
+    'total-underfunded': number;
     'group-sum-amount': number;
     'group-budget': number;
     'group-leftover': number;
@@ -68,6 +69,7 @@ export type Spreadsheets = {
     'total-spent': number;
     'real-saved': number;
     'total-leftover': number;
+    'total-underfunded': number;
     'group-sum-amount': number;
     'group-budget': number;
     'group-leftover': number;

@@ -194,6 +194,41 @@ export function createCategory(cat, sheetName, prevSheetName, start, end) {
   } else {
     void trackingBudget.createCategory(cat, sheetName, prevSheetName);
   }
+
+  if (!cat.is_income) {
+    createUnderfundedCell(cat, sheetName);
+  }
+}
+
+// How much more a category needs this month to meet its goal, or 0 when it
+// has no goal or the goal is met. A long-term goal (`#goal`) is measured
+// against the balance, any other template against this month's budgeted
+// amount, the same way the goal status shown for the category does.
+export function getUnderfundedAmount(
+  goal: unknown,
+  longGoal: unknown,
+  budgeted: unknown,
+  balance: unknown,
+): number {
+  if (typeof goal !== 'number') {
+    return 0;
+  }
+  const have = longGoal === 1 ? balance : budgeted;
+  const shortfall = goal - (typeof have === 'number' ? have : 0);
+  return shortfall > 0 ? shortfall : 0;
+}
+
+function createUnderfundedCell(cat, sheetName) {
+  sheet.get().createDynamic(sheetName, `underfunded-${cat.id}`, {
+    initialValue: 0,
+    dependencies: [
+      `goal-${cat.id}`,
+      `long-goal-${cat.id}`,
+      `budget-${cat.id}`,
+      `leftover-${cat.id}`,
+    ],
+    run: getUnderfundedAmount,
+  });
 }
 
 function handleAccountChange(months, oldValue, newValue) {

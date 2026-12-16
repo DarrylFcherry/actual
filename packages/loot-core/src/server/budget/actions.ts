@@ -345,6 +345,40 @@ export async function setZero({ month }: { month: string }): Promise<void> {
   });
 }
 
+// Budgets each visible category the amount it is short of its goal, so
+// every category ends up exactly funded. Categories already at or over their
+// goal are left as they are.
+export async function fundUnderfunded({
+  month,
+}: {
+  month: string;
+}): Promise<void> {
+  const categories = await db.all<Pick<db.DbCategory, 'id'>>(
+    `
+  SELECT c.id
+  FROM categories c
+  LEFT JOIN category_groups g ON c.cat_group = g.id
+  WHERE c.tombstone = 0 AND c.hidden = 0 AND g.hidden = 0
+    AND c.is_income = 0
+  `,
+  );
+  const sheetName = monthUtils.sheetForMonth(month);
+
+  await batchMessages(async () => {
+    for (const cat of categories) {
+      const shortfall = await getSheetValue(sheetName, `underfunded-${cat.id}`);
+      if (shortfall > 0) {
+        const budgeted = await getSheetValue(sheetName, `budget-${cat.id}`);
+        await setBudget({
+          category: cat.id,
+          month,
+          amount: budgeted + shortfall,
+        });
+      }
+    }
+  });
+}
+
 export async function set3MonthAvg({
   month,
 }: {

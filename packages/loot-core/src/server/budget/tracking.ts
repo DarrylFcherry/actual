@@ -86,6 +86,15 @@ export function createCategoryGroup(group, sheetName) {
       .map(cat => `leftover-${cat.id}`),
     run: sumAmounts,
   });
+  if (!group.is_income) {
+    sheet.get().createDynamic(sheetName, 'group-underfunded-' + group.id, {
+      initialValue: 0,
+      dependencies: group.categories
+        .filter(cat => !cat.hidden)
+        .map(cat => `underfunded-${cat.id}`),
+      run: sumAmounts,
+    });
+  }
 }
 
 export function createSummary(groups, sheetName) {
@@ -119,6 +128,12 @@ export function createSummary(groups, sheetName) {
     run: sumAmounts,
   });
 
+  sheet.get().createDynamic(sheetName, 'total-underfunded', {
+    initialValue: 0,
+    dependencies: expenseGroups.map(g => `group-underfunded-${g.id}`),
+    run: sumAmounts,
+  });
+
   sheet.get().createDynamic(sheetName, 'total-budget-income', {
     initialValue: 0,
     dependencies: [`group-budget-${incomeGroup.id}`],
@@ -143,7 +158,8 @@ export function createSummary(groups, sheetName) {
 }
 
 export function handleCategoryChange(months, oldValue, newValue) {
-  function addDeps(sheetName, groupId, catId) {
+  function addDeps(sheetName, groupId, cat) {
+    const catId = cat.id;
     sheet
       .get()
       .addDependencies(sheetName, `group-sum-amount-${groupId}`, [
@@ -159,9 +175,17 @@ export function handleCategoryChange(months, oldValue, newValue) {
       .addDependencies(sheetName, `group-leftover-${groupId}`, [
         `leftover-${catId}`,
       ]);
+    if (!cat.is_income) {
+      sheet
+        .get()
+        .addDependencies(sheetName, `group-underfunded-${groupId}`, [
+          `underfunded-${catId}`,
+        ]);
+    }
   }
 
-  function removeDeps(sheetName, groupId, catId) {
+  function removeDeps(sheetName, groupId, cat) {
+    const catId = cat.id;
     sheet
       .get()
       .removeDependencies(sheetName, `group-sum-amount-${groupId}`, [
@@ -177,15 +201,21 @@ export function handleCategoryChange(months, oldValue, newValue) {
       .removeDependencies(sheetName, `group-leftover-${groupId}`, [
         `leftover-${catId}`,
       ]);
+    if (!cat.is_income) {
+      sheet
+        .get()
+        .removeDependencies(sheetName, `group-underfunded-${groupId}`, [
+          `underfunded-${catId}`,
+        ]);
+    }
   }
 
   if (oldValue && oldValue.tombstone === 0 && newValue.tombstone === 1) {
-    const id = newValue.id;
     const groupId = newValue.cat_group;
 
     months.forEach(month => {
       const sheetName = monthUtils.sheetForMonth(month);
-      removeDeps(sheetName, groupId, id);
+      removeDeps(sheetName, groupId, newValue);
     });
   } else if (
     newValue.tombstone === 0 &&
@@ -199,30 +229,26 @@ export function handleCategoryChange(months, oldValue, newValue) {
 
       createCategoryFromBase(newValue, sheetName, prevSheetName, start, end);
 
-      const id = newValue.id;
       const groupId = newValue.cat_group;
 
-      addDeps(sheetName, groupId, id);
+      addDeps(sheetName, groupId, newValue);
     });
   } else if (oldValue && oldValue.cat_group !== newValue.cat_group) {
     // The category moved so we need to update the dependencies
-    const id = newValue.id;
-
     months.forEach(month => {
       const sheetName = monthUtils.sheetForMonth(month);
-      removeDeps(sheetName, oldValue.cat_group, id);
-      addDeps(sheetName, newValue.cat_group, id);
+      removeDeps(sheetName, oldValue.cat_group, newValue);
+      addDeps(sheetName, newValue.cat_group, newValue);
     });
   } else if (oldValue && oldValue.hidden !== newValue.hidden) {
-    const id = newValue.id;
     const groupId = newValue.cat_group;
 
     months.forEach(month => {
       const sheetName = monthUtils.sheetForMonth(month);
       if (newValue.hidden) {
-        removeDeps(sheetName, groupId, id);
+        removeDeps(sheetName, groupId, newValue);
       } else {
-        addDeps(sheetName, groupId, id);
+        addDeps(sheetName, groupId, newValue);
       }
     });
   }
@@ -245,6 +271,11 @@ export function handleCategoryGroupChange(months, oldValue, newValue) {
       .addDependencies(sheetName, 'total-leftover', [
         `group-leftover-${groupId}`,
       ]);
+    sheet
+      .get()
+      .addDependencies(sheetName, 'total-underfunded', [
+        `group-underfunded-${groupId}`,
+      ]);
   }
 
   function removeDeps(sheetName, groupId) {
@@ -262,6 +293,11 @@ export function handleCategoryGroupChange(months, oldValue, newValue) {
       .get()
       .removeDependencies(sheetName, 'total-leftover', [
         `group-leftover-${groupId}`,
+      ]);
+    sheet
+      .get()
+      .removeDependencies(sheetName, 'total-underfunded', [
+        `group-underfunded-${groupId}`,
       ]);
   }
 
